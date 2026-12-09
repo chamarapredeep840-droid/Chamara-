@@ -153,7 +153,7 @@ export function AdminResetPanel({
               value={passcode}
               onChange={(e) => setPasscode(e.target.value)}
               required
-              minLength={8}
+              minLength={needsFirstRunClaim ? 8 : 1}
               placeholder="Enter support passcode"
               className="w-full px-3.5 py-2.5 rounded-lg bg-[#090D14] border border-slate-700 text-slate-100 placeholder:text-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500"
             />

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Eye,
@@ -48,9 +48,18 @@ export function AuthScreen({
   onAdminLogout,
   onStatusUpdated,
 }: AuthScreenProps) {
-  const [mode, setMode] = useState<'login' | 'register'>(() =>
-    systemStatus && systemStatus.userCount === 0 ? 'register' : 'login',
-  );
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const initialModeSynced = useRef(false);
+
+  useEffect(() => {
+    if (!initialModeSynced.current && systemStatus !== null) {
+      initialModeSynced.current = true;
+      if (systemStatus.userCount === 0) {
+        setMode('register');
+      }
+    }
+  }, [systemStatus]);
+
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -69,23 +78,21 @@ export function AuthScreen({
     setSubmitting(true);
 
     try {
+      const cleanUsername = username.trim();
       if (mode === 'register') {
-        const reg = await registerAccount({ username: username.trim(), password, planDays });
+        await registerAccount({ username: cleanUsername, password, planDays });
         onStatusUpdated();
-        setSuccessNote(`${reg.message} Switching to Sign In.`);
-        setMode('login');
-      } else {
-        const res = await loginWithDevice({
-          username: username.trim(),
-          password,
-          deviceId: currentDeviceId,
-        });
-        onLoginSuccess({
-          token: res.token,
-          user: res.user,
-          deviceJustBound: res.deviceJustBound,
-        });
       }
+      const res = await loginWithDevice({
+        username: cleanUsername,
+        password,
+        deviceId: currentDeviceId,
+      });
+      onLoginSuccess({
+        token: res.token,
+        user: res.user,
+        deviceJustBound: res.deviceJustBound,
+      });
     } catch (err) {
       if (err instanceof ApiError) {
         setError({ code: err.code, message: err.message });
@@ -287,6 +294,11 @@ export function AuthScreen({
                     placeholder="e.g. chamara"
                     className="w-full px-3.5 py-2.5 rounded-lg bg-[#090D14] border border-slate-700 text-slate-100 placeholder:text-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500"
                   />
+                  {mode === 'register' && (
+                    <p className="text-xs text-slate-500 mt-1">
+                      3–32 characters using letters, numbers, underscores, dots, or hyphens.
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -372,10 +384,10 @@ export function AuthScreen({
                   <span>
                     {submitting
                       ? mode === 'register'
-                        ? 'Creating Account...'
+                        ? 'Creating Account & Binding Device...'
                         : 'Verifying Device & Credentials...'
                       : mode === 'register'
-                        ? 'Create ChamaraVPN Account'
+                        ? 'Create Account & Sign In'
                         : 'Sign In & Bind Device'}
                   </span>
                 </button>
